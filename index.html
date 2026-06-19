@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IELTS Ink Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14161c;
+    --surface:#1b1f29;
+    --surface-2:#242a37;
+    --ink:#eef0f5;
+    --ink-dim:#9aa1b4;
+    --gold:#d8a657;
+    --gold-soft:#3a311f;
+    --teal:#6fae8f;
+    --teal-soft:#1c2e27;
+    --rose:#c1666b;
+    --rose-soft:#2e1c1f;
+    --rule:#323848;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);}
+  body{
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 600px 300px at 50% -10%, rgba(216,166,87,0.10), transparent 60%),
+      var(--bg);
+  }
+  #app{max-width:640px;margin:0 auto;padding:28px 18px 60px;}
+
+  /* Header */
+  header{text-align:center;margin-bottom:22px;position:relative;}
+  .blot-deco{
+    position:absolute; top:-14px; left:50%; transform:translateX(-50%);
+    width:120px; height:60px;
+    background: radial-gradient(circle, rgba(216,166,87,0.18), transparent 70%);
+    filter:blur(2px);
+    pointer-events:none;
+  }
+  h1{
+    font-family:'Shippori Mincho', serif;
+    font-weight:700;
+    font-size:1.6rem;
+    margin:0 0 4px;
+    letter-spacing:.02em;
+    position:relative;
+  }
+  header p{
+    color:var(--ink-dim);
+    font-size:.85rem;
+    margin:0;
+  }
+  .streak-badge{
+    display:inline-flex; align-items:center; gap:6px;
+    margin-top:12px; padding:5px 14px;
+    background:var(--surface-2); border:1px solid var(--rule);
+    border-radius:999px; font-family:'JetBrains Mono', monospace;
+    font-size:.78rem; color:var(--gold);
+  }
+
+  /* Tabs */
+  nav.tabs{
+    display:flex; gap:6px; margin:22px 0 18px;
+    border-bottom:1px solid var(--rule);
+  }
+  nav.tabs button{
+    flex:1; background:none; border:none; cursor:pointer;
+    color:var(--ink-dim); font-family:'Zen Kaku Gothic New', sans-serif;
+    font-size:.88rem; padding:10px 4px; position:relative;
+    transition:color .2s;
+  }
+  nav.tabs button.active{color:var(--ink);}
+  nav.tabs button.active::after{
+    content:""; position:absolute; left:8%; right:8%; bottom:-1px; height:2px;
+    background:var(--gold); border-radius:2px;
+  }
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  /* Day selector */
+  .day-select-row{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:16px; gap:10px;
+  }
+  .day-select-row select{
+    background:var(--surface-2); color:var(--ink); border:1px solid var(--rule);
+    border-radius:10px; padding:7px 10px; font-family:'Zen Kaku Gothic New', sans-serif;
+    font-size:.85rem;
+  }
+  .day-label{font-family:'JetBrains Mono', monospace; font-size:.78rem; color:var(--ink-dim);}
+
+  /* mini dots for current deck */
+  .dots{display:flex; gap:6px; justify-content:center; margin:14px 0 22px; flex-wrap:wrap;}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--surface-2); border:1px solid var(--rule);}
+  .dot.learned{background:var(--teal); border-color:var(--teal);}
+  .dot.review{background:var(--rose); border-color:var(--rose);}
+  .dot.current{box-shadow:0 0 0 3px rgba(216,166,87,0.25);}
+
+  /* Flashcard */
+  .card-stage{perspective:1200px; max-width:420px; margin:0 auto;}
+  .card{
+    position:relative; height:240px; cursor:pointer;
+    transform-style:preserve-3d; transition:transform .5s cubic-bezier(.4,.2,.2,1);
+  }
+  .card.flipped{transform:rotateY(180deg);}
+  .face{
+    position:absolute; inset:0; backface-visibility:hidden;
+    border-radius:var(--radius); border:1px solid var(--rule);
+    background:var(--surface);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:24px; text-align:center;
+    box-shadow:0 18px 40px -20px rgba(0,0,0,0.6);
+  }
+  .face .pos{
+    font-family:'JetBrains Mono', monospace; font-size:.7rem; color:var(--gold);
+    text-transform:uppercase; letter-spacing:.08em; margin-bottom:10px;
+  }
+  .face .word{
+    font-family:'Newsreader', serif; font-style:italic; font-weight:500;
+    font-size:2.1rem; color:var(--ink);
+  }
+  .face .hint{margin-top:14px; font-size:.75rem; color:var(--ink-dim);}
+  .face.back{transform:rotateY(180deg);}
+  .face.back .ja{font-size:1.3rem; font-weight:700; margin-bottom:14px;}
+  .face.back .ex{font-size:.85rem; color:var(--ink-dim); line-height:1.6;}
+
+  .card-actions{display:flex; gap:10px; margin-top:20px;}
+  .card-actions button{
+    flex:1; padding:12px; border-radius:12px; border:1px solid var(--rule);
+    font-family:'Zen Kaku Gothic New', sans-serif; font-size:.88rem; cursor:pointer;
+    background:var(--surface-2); color:var(--ink); transition:transform .15s, background .15s;
+  }
+  .card-actions button:active{transform:scale(0.97);}
+  .btn-review{border-color:var(--rose); color:var(--rose);}
+  .btn-learned{border-color:var(--teal); color:var(--teal);}
+  .tap-hint{text-align:center; color:var(--ink-dim); font-size:.78rem; margin-top:10px;}
+
+  .day-complete{
+    text-align:center; padding:40px 20px; background:var(--surface);
+    border-radius:var(--radius); border:1px solid var(--rule);
+  }
+  .day-complete h2{font-family:'Shippori Mincho', serif; font-size:1.2rem; margin-bottom:8px;}
+  .day-complete p{color:var(--ink-dim); font-size:.85rem; margin-bottom:18px;}
+  .primary-btn{
+    background:var(--gold); color:#14161c; border:none; border-radius:12px;
+    padding:12px 22px; font-size:.9rem; font-weight:700; cursor:pointer;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+  }
+
+  /* Grammar */
+  .g-card{
+    background:var(--surface); border:1px solid var(--rule); border-radius:14px;
+    padding:16px 18px; margin-bottom:12px; cursor:pointer;
+  }
+  .g-card .g-title{
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:'Shippori Mincho', serif; font-size:1rem;
+  }
+  .g-card .g-num{font-family:'JetBrains Mono', monospace; color:var(--gold); font-size:.78rem; margin-right:8px;}
+  .g-body{display:none; margin-top:12px; font-size:.85rem; line-height:1.7; color:var(--ink-dim);}
+  .g-card.open .g-body{display:block;}
+  .g-body .ex{color:var(--ink); margin:8px 0; font-family:'Newsreader', serif; font-style:italic;}
+  .g-body .practice-box{
+    background:var(--surface-2); border:1px solid var(--rule); border-radius:10px;
+    padding:10px 12px; margin-top:8px; font-size:.82rem;
+  }
+  .reveal-btn{
+    background:none; border:1px solid var(--gold); color:var(--gold); border-radius:8px;
+    padding:5px 12px; font-size:.76rem; cursor:pointer; margin-top:8px;
+  }
+  .answer{color:var(--teal); font-weight:700; margin-left:8px; display:none;}
+
+  /* Progress */
+  .blot-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin:20px 0 30px;}
+  .blot-wrap{text-align:center;}
+  .blot{
+    position:relative; width:54px; height:54px; margin:0 auto 6px;
+    background:var(--surface-2); border:1px solid var(--rule); overflow:hidden;
+  }
+  .blot-v0{border-radius:42% 58% 65% 35% / 45% 40% 60% 55%;}
+  .blot-v1{border-radius:60% 40% 35% 65% / 55% 60% 40% 45%;}
+  .blot-v2{border-radius:35% 65% 55% 45% / 65% 35% 60% 40%;}
+  .blot-v3{border-radius:55% 45% 60% 40% / 35% 55% 45% 65%;}
+  .blot-v4{border-radius:48% 52% 40% 60% / 50% 45% 55% 50%;}
+  .blot-fill{
+    position:absolute; left:0; bottom:0; width:100%; height:0%;
+    background:linear-gradient(180deg, var(--gold), var(--teal));
+    transition:height .6s ease;
+  }
+  .blot-day{font-family:'JetBrains Mono', monospace; font-size:.7rem; color:var(--ink-dim);}
+
+  .stat-row{display:flex; gap:12px; margin-bottom:24px;}
+  .stat-box{
+    flex:1; background:var(--surface); border:1px solid var(--rule); border-radius:14px;
+    padding:16px; text-align:center;
+  }
+  .stat-box .num{font-family:'JetBrains Mono', monospace; font-size:1.5rem; color:var(--gold);}
+  .stat-box .label{font-size:.74rem; color:var(--ink-dim); margin-top:4px;}
+
+  .all-done{
+    text-align:center; padding:24px; background:var(--teal-soft); border:1px solid var(--teal);
+    border-radius:14px; font-size:.85rem; color:var(--ink); line-height:1.7;
+  }
+
+  @media (max-width:420px){
+    .blot-grid{grid-template-columns:repeat(5,1fr); gap:10px;}
+    .blot{width:42px; height:42px;}
+    .face .word{font-size:1.7rem;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="blot-deco"></div>
+    <h1>IELTS Ink Desk</h1>
+    <p>毎日10語、まずは基礎から。</p>
+    <div class="streak-badge">🔥 <span id="streak-num">0</span> 日連続</div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="today" class="active">今日の単語</button>
+    <button data-tab="grammar">文法ポイント</button>
+    <button data-tab="progress">進捗</button>
+  </nav>
+
+  <section id="panel-today" class="panel active"></section>
+  <section id="panel-grammar" class="panel"></section>
+  <section id="panel-progress" class="panel"></section>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const VOCAB = [
+  // Day 1: Education
+  {day:1, en:"study", pos:"v.", ja:"勉強する、研究する", ex:"I study English every night before bed."},
+  {day:1, en:"lecture", pos:"n.", ja:"講義", ex:"The professor gave a lecture on climate change."},
+  {day:1, en:"university", pos:"n.", ja:"大学", ex:"She wants to go to university in Canada."},
+  {day:1, en:"essay", pos:"n.", ja:"小論文、エッセイ", ex:"We have to write an essay about our hometown."},
+  {day:1, en:"knowledge", pos:"n.", ja:"知識", ex:"Reading books gives you a lot of knowledge."},
+  {day:1, en:"skill", pos:"n.", ja:"技能、スキル", ex:"Drawing manga takes a lot of skill."},
+  {day:1, en:"education", pos:"n.", ja:"教育", ex:"Education is important for everyone."},
+  {day:1, en:"student", pos:"n.", ja:"学生", ex:"I was a quiet student in high school."},
+  {day:1, en:"teacher", pos:"n.", ja:"先生", ex:"My English teacher is very kind."},
+  {day:1, en:"subject", pos:"n.", ja:"科目、主題", ex:"Art was my favorite subject."},
+  // Day 2: Environment
+  {day:2, en:"environment", pos:"n.", ja:"環境", ex:"We must protect the environment."},
+  {day:2, en:"pollution", pos:"n.", ja:"汚染", ex:"Air pollution is a big problem in cities."},
+  {day:2, en:"climate", pos:"n.", ja:"気候", ex:"The climate is changing fast."},
+  {day:2, en:"recycle", pos:"v.", ja:"リサイクルする", ex:"We recycle paper and plastic at home."},
+  {day:2, en:"energy", pos:"n.", ja:"エネルギー", ex:"Solar energy is clean and renewable."},
+  {day:2, en:"natural", pos:"adj.", ja:"自然の", ex:"This park has a lot of natural beauty."},
+  {day:2, en:"resource", pos:"n.", ja:"資源", ex:"Water is a precious natural resource."},
+  {day:2, en:"protect", pos:"v.", ja:"守る", ex:"We need to protect endangered animals."},
+  {day:2, en:"planet", pos:"n.", ja:"惑星、地球", ex:"We only have one planet."},
+  {day:2, en:"waste", pos:"n./v.", ja:"廃棄物、無駄；無駄にする", ex:"Please don't waste food."},
+  // Day 3: Technology
+  {day:3, en:"technology", pos:"n.", ja:"技術", ex:"Technology changes our lives every day."},
+  {day:3, en:"internet", pos:"n.", ja:"インターネット", ex:"I use the internet to study English."},
+  {day:3, en:"device", pos:"n.", ja:"機器、デバイス", ex:"My tablet is a useful device for drawing."},
+  {day:3, en:"communicate", pos:"v.", ja:"コミュニケーションをとる", ex:"We communicate by email and chat."},
+  {day:3, en:"develop", pos:"v.", ja:"発達する、開発する", ex:"This app was developed by a small team."},
+  {day:3, en:"invent", pos:"v.", ja:"発明する", ex:"Who invented the telephone?"},
+  {day:3, en:"digital", pos:"adj.", ja:"デジタルの", ex:"I draw manga on a digital tablet."},
+  {day:3, en:"online", pos:"adj./adv.", ja:"オンラインの", ex:"I take online English lessons."},
+  {day:3, en:"software", pos:"n.", ja:"ソフトウェア", ex:"This software helps me edit images."},
+  {day:3, en:"innovation", pos:"n.", ja:"革新", ex:"The company is known for innovation."},
+  // Day 4: Health
+  {day:4, en:"health", pos:"n.", ja:"健康", ex:"Sleep is important for your health."},
+  {day:4, en:"exercise", pos:"n./v.", ja:"運動；運動する", ex:"I exercise every morning."},
+  {day:4, en:"disease", pos:"n.", ja:"病気", ex:"Doctors are researching the new disease."},
+  {day:4, en:"medicine", pos:"n.", ja:"薬、医学", ex:"Take this medicine after meals."},
+  {day:4, en:"hospital", pos:"n.", ja:"病院", ex:"She works at a hospital."},
+  {day:4, en:"diet", pos:"n.", ja:"食事、食生活", ex:"A healthy diet keeps you strong."},
+  {day:4, en:"lifestyle", pos:"n.", ja:"生活様式", ex:"He has a very busy lifestyle."},
+  {day:4, en:"treatment", pos:"n.", ja:"治療", ex:"The treatment was successful."},
+  {day:4, en:"patient", pos:"n.", ja:"患者", ex:"The doctor checked the patient."},
+  {day:4, en:"mental", pos:"adj.", ja:"心の、精神の", ex:"Mental health is as important as physical health."},
+  // Day 5: Society
+  {day:5, en:"society", pos:"n.", ja:"社会", ex:"Technology has changed our society."},
+  {day:5, en:"community", pos:"n.", ja:"地域社会", ex:"Everyone in the community helped clean the park."},
+  {day:5, en:"culture", pos:"n.", ja:"文化", ex:"Japan has a unique culture."},
+  {day:5, en:"tradition", pos:"n.", ja:"伝統", ex:"This festival is an old tradition."},
+  {day:5, en:"population", pos:"n.", ja:"人口", ex:"The population of Tokyo is very large."},
+  {day:5, en:"generation", pos:"n.", ja:"世代", ex:"My generation grew up with smartphones."},
+  {day:5, en:"behavior", pos:"n.", ja:"行動", ex:"His behavior surprised everyone."},
+  {day:5, en:"relationship", pos:"n.", ja:"関係", ex:"They have a good relationship."},
+  {day:5, en:"value", pos:"n.", ja:"価値、価値観", ex:"Family is an important value for me."},
+  {day:5, en:"custom", pos:"n.", ja:"習慣", ex:"It's a custom to bow in Japan."},
+  // Day 6: Work & Economy
+  {day:6, en:"economy", pos:"n.", ja:"経済", ex:"The economy is growing slowly."},
+  {day:6, en:"employment", pos:"n.", ja:"雇用", ex:"The new factory created employment."},
+  {day:6, en:"salary", pos:"n.", ja:"給料", ex:"She got a higher salary this year."},
+  {day:6, en:"industry", pos:"n.", ja:"産業", ex:"The manga industry is very competitive."},
+  {day:6, en:"business", pos:"n.", ja:"ビジネス、商売", ex:"He started his own business."},
+  {day:6, en:"market", pos:"n.", ja:"市場", ex:"The smartphone market is very big."},
+  {day:6, en:"trade", pos:"n./v.", ja:"貿易、取引", ex:"Japan trades with many countries."},
+  {day:6, en:"income", pos:"n.", ja:"収入", ex:"Her income increased last year."},
+  {day:6, en:"career", pos:"n.", ja:"キャリア、職業", ex:"She is building a career as an illustrator."},
+  {day:6, en:"company", pos:"n.", ja:"会社", ex:"He works for a small company."},
+  // Day 7: Government & Law
+  {day:7, en:"government", pos:"n.", ja:"政府", ex:"The government announced a new plan."},
+  {day:7, en:"policy", pos:"n.", ja:"政策", ex:"This policy will help small businesses."},
+  {day:7, en:"law", pos:"n.", ja:"法律", ex:"Everyone must follow the law."},
+  {day:7, en:"citizen", pos:"n.", ja:"市民、国民", ex:"Every citizen has the right to vote."},
+  {day:7, en:"vote", pos:"v./n.", ja:"投票する；投票", ex:"I voted in the last election."},
+  {day:7, en:"public", pos:"adj.", ja:"公の、公共の", ex:"This is a public library."},
+  {day:7, en:"rule", pos:"n.", ja:"規則", ex:"We must follow the school rules."},
+  {day:7, en:"election", pos:"n.", ja:"選挙", ex:"The election will be held in June."},
+  {day:7, en:"authority", pos:"n.", ja:"権威、当局", ex:"The local authority manages the park."},
+  {day:7, en:"system", pos:"n.", ja:"制度、システム", ex:"The education system is changing."},
+  // Day 8: Travel & Globalization
+  {day:8, en:"travel", pos:"v./n.", ja:"旅行する；旅行", ex:"I want to travel around Europe."},
+  {day:8, en:"global", pos:"adj.", ja:"世界的な", ex:"Climate change is a global problem."},
+  {day:8, en:"foreign", pos:"adj.", ja:"外国の", ex:"She speaks three foreign languages."},
+  {day:8, en:"abroad", pos:"adv.", ja:"海外で", ex:"He studied abroad for a year."},
+  {day:8, en:"tourism", pos:"n.", ja:"観光業", ex:"Tourism is important for this small town."},
+  {day:8, en:"immigrate", pos:"v.", ja:"移住する", ex:"Many people immigrate for a better life."},
+  {day:8, en:"international", pos:"adj.", ja:"国際的な", ex:"This is an international company."},
+  {day:8, en:"border", pos:"n.", ja:"国境", ex:"The two countries share a border."},
+  {day:8, en:"journey", pos:"n.", ja:"旅、旅程", ex:"It was a long journey home."},
+  {day:8, en:"tourist", pos:"n.", ja:"観光客", ex:"Tourists love this old temple."},
+  // Day 9: Academic verbs
+  {day:9, en:"increase", pos:"v.", ja:"増える、増やす", ex:"Sales increased last month."},
+  {day:9, en:"decrease", pos:"v.", ja:"減る、減らす", ex:"The price decreased recently."},
+  {day:9, en:"improve", pos:"v.", ja:"改善する", ex:"I want to improve my English."},
+  {day:9, en:"achieve", pos:"v.", ja:"達成する", ex:"She achieved her goal."},
+  {day:9, en:"require", pos:"v.", ja:"必要とする", ex:"This job requires good communication skills."},
+  {day:9, en:"provide", pos:"v.", ja:"提供する", ex:"The school provides free lunch."},
+  {day:9, en:"include", pos:"v.", ja:"含む", ex:"The price includes tax."},
+  {day:9, en:"consider", pos:"v.", ja:"検討する、考える", ex:"Please consider my opinion."},
+  {day:9, en:"compare", pos:"v.", ja:"比較する", ex:"Let's compare these two products."},
+  {day:9, en:"describe", pos:"v.", ja:"説明する、描写する", ex:"Can you describe your favorite character?"},
+  // Day 10: Opinion & essay words
+  {day:10, en:"agree", pos:"v.", ja:"賛成する", ex:"I agree with your idea."},
+  {day:10, en:"disagree", pos:"v.", ja:"反対する", ex:"I disagree with that opinion."},
+  {day:10, en:"advantage", pos:"n.", ja:"利点", ex:"Living in a city has many advantages."},
+  {day:10, en:"disadvantage", pos:"n.", ja:"欠点", ex:"One disadvantage is the high cost."},
+  {day:10, en:"opinion", pos:"n.", ja:"意見", ex:"In my opinion, reading is important."},
+  {day:10, en:"argument", pos:"n.", ja:"主張、議論", ex:"Her argument was very convincing."},
+  {day:10, en:"conclude", pos:"v.", ja:"結論づける", ex:"I conclude that more research is needed."},
+  {day:10, en:"support", pos:"v.", ja:"支持する、支える", ex:"I support this plan."},
+  {day:10, en:"evidence", pos:"n.", ja:"証拠", ex:"There is no evidence for this claim."},
+  {day:10, en:"suggest", pos:"v.", ja:"提案する", ex:"I suggest we start early."},
+];
+const TOTAL_DAYS = 10;
+
+const GRAMMAR = [
+  {t:"be動詞の現在形", e:"am / is / are は「〜です」「〜にいる」を表す基本の形。主語によって使い分ける。", ex:"She is a manga artist.", practice:"I ___ a student.", ans:"am"},
+  {t:"一般動詞の現在形", e:"主語が3人称単数(he/she/it)のときは動詞にsをつける。", ex:"She draws manga every day.", practice:"He ___ (study) English every night.", ans:"studies"},
+  {t:"過去形", e:"規則動詞は-edをつける。不規則動詞は形が変わるので一つずつ覚える。", ex:"I studied English yesterday.", practice:"She ___ (go) to Canada last year.", ans:"went"},
+  {t:"There is / There are", e:"「〜がある」と存在を表す。単数はis、複数はareを使う。", ex:"There are many words to learn today.", practice:"___ a book on the desk.", ans:"There is"},
+  {t:"比較級・最上級", e:"短い単語は-er/-est、長い単語はmore/mostをつける。", ex:"English is more difficult than Japanese for some people.", practice:"This word is ___ (easy) than that one.", ans:"easier"},
+  {t:"現在進行形", e:"be動詞+-ingで「今〜している」を表す。", ex:"I am studying English now.", practice:"She ___ (read) a book now.", ans:"is reading"},
+  {t:"未来表現", e:"willは「その場で決めたこと」、be going toは「前から決めていた予定」によく使う。", ex:"I will take the IELTS test next year.", practice:"We ___ (study) grammar tomorrow.", ans:"will study / are going to study"},
+  {t:"助動詞", e:"can(できる)、should(べき)、must(しなければならない)など、動詞に意味を足す。", ex:"You should review new words every day.", practice:"You ___ bring your passport. (義務)", ans:"must"},
+  {t:"受動態の基本", e:"be動詞+過去分詞で「〜される」を表す。動作主より「されたもの」を主役にしたいときに使う。", ex:"English is spoken in many countries.", practice:"This book ___ (write) by a famous author.", ans:"was written"},
+  {t:"関係代名詞 who/which/that", e:"名詞を後ろから説明するときに使う。人にはwho、物にはwhich、両方にthatが使える。", ex:"The teacher who helped me was very kind.", practice:"I have a book ___ is very useful.", ans:"which"},
+  {t:"接続詞 because/although/however/so", e:"理由(because)、逆接(although, however)、結果(so)をつなぐ。IELTSライティングで多用する。", ex:"I study every day because I want to pass the test.", practice:"___ it was raining, we went out. (逆接)", ans:"Although"},
+  {t:"不定詞 (to + 動詞の原形)", e:"「〜すること」「〜するために」など、目的や内容を表す。", ex:"I want to improve my English.", practice:"She studies hard ___ (pass) the exam.", ans:"to pass"},
+  {t:"動名詞 (動詞-ing)", e:"動詞を名詞のように使う形。「〜すること」を表す。", ex:"Studying every day is important.", practice:"I enjoy ___ (draw) manga.", ans:"drawing"},
+  {t:"現在完了形", e:"have/has+過去分詞で「ずっと〜している」「〜したことがある」を表す。", ex:"I have studied English for two years.", practice:"She ___ (live) in Tokyo since 2020.", ans:"has lived"},
+  {t:"仮定法の基本", e:"現実とは違う想像を表すとき、過去形を使う。 If I were you, 〜は定番表現。", ex:"If I were you, I would study every day.", practice:"If I ___ (have) more time, I would travel.", ans:"had"},
+  {t:"比較表現 as...as", e:"「〜と同じくらい」を表す。否定形 not as...as は「〜ほどではない」。", ex:"IELTS is not as easy as I thought.", practice:"This word is ___ as that one. (同じくらい難しい)", ans:"as difficult"},
+  {t:"数量表現 many/much/some/any", e:"数えられる名詞にはmany、数えられない名詞にはmuchを使う。", ex:"I don't have much time to study.", practice:"There are ___ (たくさんの) new words today.", ans:"many"},
+  {t:"前置詞 in/on/at/for/since", e:"in(月・年)、on(曜日・日付)、at(時刻)、for(期間)、since(起点)が基本の使い分け。", ex:"I have studied English since 2024.", practice:"The lesson starts ___ 9 o'clock.", ans:"at"},
+  {t:"間接疑問文", e:"疑問文を文の中に組み込むとき、語順は通常の肯定文と同じになる。", ex:"I don't know what this word means.", practice:"Do you know ___ (彼が住んでいる場所)?", ans:"where he lives"},
+  {t:"ライティングのつなぎ言葉", e:"Firstly(まず)、In addition(さらに)、On the other hand(一方で)、In conclusion(結論として)は型として覚えると書きやすい。", ex:"Firstly, technology saves time. In addition, it connects people.", practice:"___, this plan also has some risks. (一方で)", ans:"On the other hand"},
+];
+
+/* ---------------- STATE ---------------- */
+let progress = {
+  currentDay: 1,
+  learnedWords: [],   // ["1-0","1-1",...]
+  reviewWords: [],
+  streak: 0,
+  lastStudyDate: null
+};
+let deckIndex = 0;     // index within the viewed day's 10-word deck
+let viewedDay = 1;     // which day is being displayed (can browse past days)
+let cardFlipped = false;
+
+async function loadProgress(){
+  try{
+    const res = await window.storage.get('ielts-progress');
+    if(res && res.value){
+      progress = JSON.parse(res.value);
+    }
+  }catch(e){ /* no saved progress yet, use defaults */ }
+  viewedDay = progress.currentDay;
+}
+async function saveProgress(){
+  try{
+    await window.storage.set('ielts-progress', JSON.stringify(progress));
+  }catch(e){ console.error('save failed', e); }
+}
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+}
+function bumpStreak(){
+  const today = todayStr();
+  if(progress.lastStudyDate === today) return;
+  if(progress.lastStudyDate){
+    const prev = new Date(progress.lastStudyDate);
+    const diffDays = Math.round((new Date(today) - prev) / 86400000);
+    progress.streak = (diffDays === 1) ? progress.streak + 1 : 1;
+  } else {
+    progress.streak = 1;
+  }
+  progress.lastStudyDate = today;
+}
+
+function wordsForDay(d){ return VOCAB.filter(w => w.day === d); }
+function wid(day, idx){ return day + '-' + idx; }
+
+/* ---------------- RENDER: TODAY TAB ---------------- */
+function renderToday(){
+  const el = document.getElementById('panel-today');
+  const deck = wordsForDay(viewedDay);
+  const maxUnlocked = progress.currentDay;
+
+  let dayOptions = '';
+  for(let d=1; d<=Math.min(TOTAL_DAYS, maxUnlocked); d++){
+    dayOptions += `<option value="${d}" ${d===viewedDay?'selected':''}>Day ${d}</option>`;
+  }
+
+  if(progress.currentDay > TOTAL_DAYS){
+    el.innerHTML = `
+      <div class="day-select-row">
+        <select id="day-select">${dayOptions}</select>
+        <span class="day-label">復習モード</span>
+      </div>
+      <div class="all-done">
+        全10日・100語の学習お疲れさまでした 🎉<br>
+        左上のセレクトで好きな日を選んで復習できます。<br>
+        次のフェーズ(IELTS頻出アカデミック語彙)に進みたくなったら、いつでもClaudeに声をかけてください。
+      </div>
+    `;
+    document.getElementById('day-select').onchange = (e)=>{ viewedDay = parseInt(e.target.value); deckIndex=0; renderToday(); };
+    return;
+  }
+
+  if(deckIndex >= deck.length && viewedDay === progress.currentDay){
+    el.innerHTML = `
+      <div class="day-select-row">
+        <select id="day-select">${dayOptions}</select>
+        <span class="day-label">Day ${viewedDay} / ${TOTAL_DAYS}</span>
+      </div>
+      <div class="day-complete">
+        <h2>Day ${viewedDay} クリア！</h2>
+        <p>今日の10語、お疲れさまでした。</p>
+        <button class="primary-btn" id="next-day-btn">次の日へ進む →</button>
+      </div>
+    `;
+    document.getElementById('day-select').onchange = (e)=>{ viewedDay = parseInt(e.target.value); deckIndex=0; renderToday(); };
+    document.getElementById('next-day-btn').onclick = ()=>{
+      progress.currentDay += 1;
+      viewedDay = progress.currentDay;
+      deckIndex = 0;
+      saveProgress();
+      renderToday();
+      renderProgress();
+    };
+    return;
+  }
+
+  const safeIndex = Math.min(deckIndex, deck.length-1);
+  const w = deck[safeIndex];
+  const id = wid(viewedDay, safeIndex);
+  const isLearned = progress.learnedWords.includes(id);
+  const isReview = progress.reviewWords.includes(id);
+
+  let dotsHtml = deck.map((_,i)=>{
+    const did = wid(viewedDay, i);
+    let cls = 'dot';
+    if(progress.learnedWords.includes(did)) cls += ' learned';
+    else if(progress.reviewWords.includes(did)) cls += ' review';
+    if(i === safeIndex) cls += ' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="day-select-row">
+      <select id="day-select">${dayOptions}</select>
+      <span class="day-label">Day ${viewedDay} / ${TOTAL_DAYS} ・ ${safeIndex+1}/${deck.length}</span>
+    </div>
+    <div class="dots">${dotsHtml}</div>
+    <div class="card-stage">
+      <div class="card" id="flash-card">
+        <div class="face front">
+          <div class="pos">${w.pos}</div>
+          <div class="word">${w.en}</div>
+          <div class="hint">タップして意味を見る</div>
+        </div>
+        <div class="face back">
+          <div class="ja">${w.ja}</div>
+          <div class="ex">${w.ex}</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="btn-review" id="btn-review">もう一度</button>
+      <button class="btn-learned" id="btn-learned">覚えた</button>
+    </div>
+    <p class="tap-hint">カードをタップで裏返せます</p>
+  `;
+
+  document.getElementById('day-select').onchange = (e)=>{ viewedDay = parseInt(e.target.value); deckIndex=0; renderToday(); };
+  const cardEl = document.getElementById('flash-card');
+  cardEl.onclick = ()=>{ cardEl.classList.toggle('flipped'); };
+
+  document.getElementById('btn-review').onclick = ()=>{
+    if(viewedDay === progress.currentDay){
+      if(!progress.reviewWords.includes(id)) progress.reviewWords.push(id);
+      progress.learnedWords = progress.learnedWords.filter(x=>x!==id);
+      bumpStreak();
+      saveProgress();
+      deckIndex++;
+      renderToday();
+      renderStreak();
+    } else {
+      deckIndex++; renderToday();
+    }
+  };
+  document.getElementById('btn-learned').onclick = ()=>{
+    if(viewedDay === progress.currentDay){
+      if(!progress.learnedWords.includes(id)) progress.learnedWords.push(id);
+      progress.reviewWords = progress.reviewWords.filter(x=>x!==id);
+      bumpStreak();
+      saveProgress();
+      deckIndex++;
+      renderToday();
+      renderStreak();
+    } else {
+      deckIndex++; renderToday();
+    }
+  };
+}
+
+/* ---------------- RENDER: GRAMMAR TAB ---------------- */
+function renderGrammar(){
+  const el = document.getElementById('panel-grammar');
+  el.innerHTML = GRAMMAR.map((g,i)=>`
+    <div class="g-card" data-idx="${i}">
+      <div class="g-title"><span><span class="g-num">${String(i+1).padStart(2,'0')}</span>${g.t}</span><span class="chev">▾</span></div>
+      <div class="g-body">
+        <div>${g.e}</div>
+        <div class="ex">${g.ex}</div>
+        <div class="practice-box">
+          ミニ練習: ${g.practice}
+          <button class="reveal-btn" data-ans="${g.ans}">答えを見る</button>
+          <span class="answer"></span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  el.querySelectorAll('.g-card').forEach(card=>{
+    const title = card.querySelector('.g-title');
+    title.onclick = ()=> card.classList.toggle('open');
+  });
+  el.querySelectorAll('.reveal-btn').forEach(btn=>{
+    btn.onclick = (e)=>{
+      e.stopPropagation();
+      const span = btn.nextElementSibling;
+      span.textContent = btn.dataset.ans;
+      span.style.display = 'inline';
+    };
+  });
+}
+
+/* ---------------- RENDER: PROGRESS TAB ---------------- */
+function renderProgress(){
+  const el = document.getElementById('panel-progress');
+  const totalLearned = progress.learnedWords.length;
+  const variants = ['blot-v0','blot-v1','blot-v2','blot-v3','blot-v4'];
+
+  let blots = '';
+  for(let d=1; d<=TOTAL_DAYS; d++){
+    const deck = wordsForDay(d);
+    const learnedCount = deck.filter((_,i)=>progress.learnedWords.includes(wid(d,i))).length;
+    const pct = Math.round((learnedCount/deck.length)*100);
+    blots += `
+      <div class="blot-wrap">
+        <div class="blot ${variants[(d-1)%5]}"><div class="blot-fill" style="height:${pct}%"></div></div>
+        <div class="blot-day">Day${d} ${learnedCount}/${deck.length}</div>
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="stat-row">
+      <div class="stat-box"><div class="num">${totalLearned}</div><div class="label">覚えた単語</div></div>
+      <div class="stat-box"><div class="num">${progress.currentDay > TOTAL_DAYS ? TOTAL_DAYS : progress.currentDay-1}</div><div class="label">完了した日数</div></div>
+      <div class="stat-box"><div class="num">${progress.streak}</div><div class="label">連続学習日数</div></div>
+    </div>
+    <div class="blot-grid">${blots}</div>
+  `;
+}
+
+function renderStreak(){
+  document.getElementById('streak-num').textContent = progress.streak;
+}
+
+/* ---------------- TABS ---------------- */
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  };
+});
+
+/* ---------------- INIT ---------------- */
+(async function init(){
+  await loadProgress();
+  renderToday();
+  renderGrammar();
+  renderProgress();
+  renderStreak();
+})();
+</script>
+</body>
+</html>
